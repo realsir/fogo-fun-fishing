@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Fishing</title>
+  <style>
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      overflow: hidden;
+      font-family: system-ui, sans-serif;
+    }
+
+    body {
+      background: #4fc3f7;
+      display: flex;
+      flex-direction: column;
+    }
+
+    #hud {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 6px 12px;
+      box-sizing: border-box;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #023047;
+      z-index: 10;
+      pointer-events: none;
+    }
+
+    #hud span,
+    #hud div {
+      pointer-events: auto;
+    }
+
+    #title {
+      font-weight: 600;
+    }
+
+    #info {
+      font-size: 13px;
+      opacity: 0.9;
+    }
+
+    #score-box {
+      background: rgba(2, 119, 189, 0.85);
+      color: #e1f5fe;
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 14px;
+      box-shadow: 0 0 8px rgba(0,0,0,0.3);
+      display: flex;
+      gap: 10px;
+      align-items: center;
+    }
+
+    #score-box span.label {
+      opacity: 0.85;
+    }
+
+    #game {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      background: linear-gradient(#4fc3f7 0 30%, #0288d1 30% 100%);
+      overflow: hidden;
+    }
+
+    #water-line {
+      position: absolute;
+      top: 30%;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      background: rgba(255,255,255,0.7);
+      box-shadow: 0 0 10px rgba(255,255,255,0.9);
+    }
+
+    #boat {
+      position: absolute;
+      top: 8%;
+      left: 50%;
+      width: 35vw;
+      max-width: 360px;
+      min-width: 240px;
+      aspect-ratio: 3 / 2;
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+
+    #boat img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      image-rendering: pixelated;
+    }
+
+    #line {
+      position: absolute;
+      width: 4px;
+      background: #ffe082;
+      top: 12%;
+      left: 50%;
+      transform: translateX(-50%);
+      height: 0;
+      box-shadow: 0 0 6px rgba(0, 0, 0, 0.4);
+    }
+
+    #hook {
+      position: absolute;
+      width: 16px;
+      height: 16px;
+      border-radius: 50% 50% 50% 0;
+      border: 3px solid #5d4037;
+      border-top-color: transparent;
+      border-left-color: transparent;
+      background: #ffecb3;
+      transform: translate(-50%, -50%) rotate(45deg);
+      display: none;
+    }
+
+    .fish {
+      position: absolute;
+      width: 8vw;
+      max-width: 120px;
+      min-width: 60px;
+      aspect-ratio: 3 / 2;
+      pointer-events: none;
+    }
+
+    .fish img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      image-rendering: pixelated;
+    }
+
+    #message {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      padding: 10px 16px;
+      background: rgba(0,0,0,0.55);
+      color: #fffde7;
+      border-radius: 4px;
+      font-size: 18px;
+      display: none;
+      pointer-events: none;
+    }
+
+    /* Overlay */
+    #overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(0,0,0,0.55);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 20;
+    }
+
+    #overlay-card {
+      background: rgba(2, 119, 189, 0.95);
+      color: #e1f5fe;
+      padding: 20px 26px;
+      border-radius: 8px;
+      min-width: 260px;
+      max-width: 360px;
+      text-align: center;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.4);
+    }
+
+    #overlay-card h2 {
+      margin: 0 0 10px;
+    }
+
+    #overlay-card p {
+      margin: 4px 0;
+      font-size: 14px;
+    }
+
+    #overlay-instructions {
+      margin-top: 4px;
+      font-size: 14px;
+    }
+
+    #overlay-stats {
+      margin: 12px 0;
+      font-size: 14px;
+      display: none;
+    }
+
+    #overlay button {
+      margin-top: 12px;
+      padding: 8px 16px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+      background: #ffca28;
+      color: #3e2723;
+      font-weight: 600;
+      font-size: 14px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.4);
+    }
+
+    #overlay button:hover {
+      background: #ffd54f;
+    }
+  </style>
+</head>
+<body>
+  <div id="hud">
+
+    <div id="score-box">
+      <span class="label">$FISH:</span> <span id="score">0</span>
+      <span class="label">Time:</span> <span id="time">60</span>s
+      <span class="label">Best:</span> <span id="best">0</span>
+    </div>
+  </div>
+
+  <div id="game">
+    <div id="water-line"></div>
+
+    <div id="message">Caught! 🎣</div>
+
+    <div id="boat">
+      <img src="boat.png" alt="boat" />
+    </div>
+
+    <div id="line"></div>
+    <div id="hook"></div>
+
+    <div id="fish-template" class="fish" style="display:none;">
+      <img src="fish.png" alt="fish" />
+    </div>
+
+    <div id="overlay">
+      <div id="overlay-card">
+        <h2 id="overlay-title">Fishing Challenge</h2>
+
+        <div id="overlay-instructions">
+          <p>Catch as many fish as you can before the time runs out.</p>
+          <p>Move with ← → and use SPACE to cast the line.</p>
+        </div>
+
+        <div id="overlay-stats">
+          <p>Score: <span id="final-score">0</span> $FISH</p>
+          <p>Best score: <span id="final-best">0</span> $FISH</p>
+        </div>
+
+        <button id="overlay-btn">Start</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const game = document.getElementById('game');
+    const boat = document.getElementById('boat');
+    const line = document.getElementById('line');
+    const hook = document.getElementById('hook');
+    const fishTemplate = document.getElementById('fish-template');
+    const scoreEl = document.getElementById('score');
+    const message = document.getElementById('message');
+    const timeEl = document.getElementById('time');
+    const bestEl = document.getElementById('best');
+
+    const overlay = document.getElementById('overlay');
+    const overlayTitle = document.getElementById('overlay-title');
+    const overlayInstructions = document.getElementById('overlay-instructions');
+    const overlayStats = document.getElementById('overlay-stats');
+    const overlayBtn = document.getElementById('overlay-btn');
+    const finalScoreEl = document.getElementById('final-score');
+    const finalBestEl = document.getElementById('final-best');
+
+    let gameRect = game.getBoundingClientRect();
+
+    let boatX = gameRect.width / 2;
+    const boatSpeedBase = 6;
+    let boatSpeed = boatSpeedBase;
+
+    let keys = {};
+    let score = 0;
+
+    const GAME_DURATION = 60;
+    let timeLeft = GAME_DURATION;
+    let timerId = null;
+    let running = false;
+
+    let lineActive = false;
+    let lineLength = 0;
+    let maxLineLength = gameRect.height * 0.9;
+    const lineSpeedBase = 10;
+    let lineSpeed = lineSpeedBase;
+
+    const fishes = [];
+    const FISH_COUNT = 7;
+    const fishSpeedBaseMin = 1.5;
+    const fishSpeedBaseMax = 3.5;
+
+    const BEST_KEY = 'fishing_best_score';
+    let bestScore = parseInt(localStorage.getItem(BEST_KEY) || '0', 10);
+    bestEl.textContent = bestScore;
+
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (running) {
+          toggleLine();
+        }
+      }
+      keys[e.code] = true;
+    });
+
+    document.addEventListener('keyup', (e) => {
+      keys[e.code] = false;
+    });
+
+    window.addEventListener('resize', () => {
+      gameRect = game.getBoundingClientRect();
+      maxLineLength = gameRect.height * 0.9;
+    });
+
+    overlayBtn.addEventListener('click', () => {
+      startGame();
+    });
+
+    function startGame() {
+      score = 0;
+      timeLeft = GAME_DURATION;
+      scoreEl.textContent = score;
+      timeEl.textContent = timeLeft;
+      lineActive = false;
+      lineLength = 0;
+      resetLine();
+      boatX = gameRect.width / 2;
+      running = true;
+
+      overlay.style.display = 'none';
+      overlayInstructions.style.display = 'block';
+      overlayStats.style.display = 'none';
+      overlayTitle.textContent = 'Fishing Challenge';
+      overlayBtn.textContent = 'Start';
+
+      for (const fish of fishes) {
+        randomizeFish(fish, true);
+      }
+
+      if (timerId) clearInterval(timerId);
+      timerId = setInterval(tickTimer, 1000);
+    }
+
+    function endGame() {
+      running = false;
+      if (timerId) {
+        clearInterval(timerId);
+        timerId = null;
+      }
+
+      if (score > bestScore) {
+        bestScore = score;
+        localStorage.setItem(BEST_KEY, bestScore);
+        bestEl.textContent = bestScore;
+      }
+
+      finalScoreEl.textContent = score;
+      finalBestEl.textContent = bestScore;
+
+      overlayTitle.textContent = 'Time is up!';
+      overlayInstructions.style.display = 'none';
+      overlayStats.style.display = 'block';
+      overlayBtn.textContent = 'Play again';
+      overlay.style.display = 'flex';
+    }
+
+    function tickTimer() {
+      if (!running) return;
+      timeLeft--;
+      if (timeLeft < 0) timeLeft = 0;
+      timeEl.textContent = timeLeft;
+
+      const progress = 1 - timeLeft / GAME_DURATION;
+      const speedMultiplier = 1 + progress * 0.8;
+
+      boatSpeed = boatSpeedBase * speedMultiplier;
+      lineSpeed = lineSpeedBase * speedMultiplier;
+
+      for (const fish of fishes) {
+        fish.speedBaseMultiplier = speedMultiplier;
+      }
+
+      if (timeLeft <= 0) {
+        endGame();
+      }
+    }
+
+    function toggleLine() {
+      if (!lineActive && lineLength === 0) {
+        lineActive = true;
+        hook.style.display = 'block';
+      } else if (lineActive) {
+        lineActive = false;
+      }
+    }
+
+    function resetLine() {
+      lineLength = 0;
+      line.style.height = '0px';
+      hook.style.display = 'none';
+    }
+
+    function createFish() {
+      const el = fishTemplate.cloneNode(true);
+      el.id = '';
+      el.style.display = 'block';
+      game.appendChild(el);
+
+      const fish = {
+        el,
+        x: 0,
+        y: 0,
+        speed: 0,
+        dir: 1,
+        depth: 0,
+        speedBaseMultiplier: 1
+      };
+
+      randomizeFish(fish, true);
+      fishes.push(fish);
+    }
+
+    function randomizeFish(fish, initial = false) {
+      const depth = 0.4 + Math.random() * 0.5;
+      fish.depth = depth;
+      fish.y = gameRect.height * depth;
+
+      const fromLeft = Math.random() < 0.5;
+      fish.dir = fromLeft ? 1 : -1;
+
+      const baseSpeed =
+        fishSpeedBaseMin + Math.random() * (fishSpeedBaseMax - fishSpeedBaseMin);
+      fish.speed = baseSpeed;
+
+      if (initial) {
+        const randomX = Math.random() * gameRect.width;
+        fish.x = randomX;
+      } else {
+        fish.x = fromLeft
+          ? -100 - Math.random() * 200
+          : gameRect.width + 100 + Math.random() * 200;
+      }
+
+      fish.el.style.transform = `scaleX(${fish.dir})`;
+    }
+
+    function showMessage(text) {
+      message.textContent = text;
+      message.style.display = 'block';
+      setTimeout(() => {
+        message.style.display = 'none';
+      }, 600);
+    }
+
+    function updateBoat() {
+      if (!running) return;
+      if (keys['ArrowLeft']) {
+        boatX -= boatSpeed;
+      }
+      if (keys['ArrowRight']) {
+        boatX += boatSpeed;
+      }
+      const margin = gameRect.width * 0.05;
+      boatX = Math.max(margin, Math.min(gameRect.width - margin, boatX));
+      boat.style.left = boatX + 'px';
+    }
+
+    function updateFishes() {
+      if (!running) return;
+      for (const fish of fishes) {
+        const speed = fish.speed * (fish.speedBaseMultiplier || 1);
+        fish.x += speed * fish.dir;
+
+        if (fish.dir === 1 && fish.x > gameRect.width + 200) {
+          randomizeFish(fish);
+        }
+        if (fish.dir === -1 && fish.x < -200) {
+          randomizeFish(fish);
+        }
+
+        fish.el.style.left = fish.x + 'px';
+        fish.el.style.top = fish.y + 'px';
+      }
+    }
+
+    function updateLine() {
+      const boatRect = boat.getBoundingClientRect();
+      const gameRectNow = game.getBoundingClientRect();
+      const boatCenterX =
+        boatRect.left - gameRectNow.left + boatRect.width / 2;
+
+      line.style.left = boatCenterX + 'px';
+
+      if (running) {
+        if (lineActive) {
+          lineLength += lineSpeed;
+          if (lineLength >= maxLineLength) {
+            lineLength = maxLineLength;
+            lineActive = false;
+          }
+        } else if (lineLength > 0) {
+          lineLength -= lineSpeed;
+          if (lineLength <= 0) {
+            lineLength = 0;
+            resetLine();
+          }
+        }
+      }
+
+      line.style.height = lineLength + 'px';
+
+      if (lineLength > 0) {
+        const lineTop =
+          boatRect.bottom - gameRectNow.top - boatRect.height * 0.2;
+        const hookX = boatCenterX;
+        const hookY = lineTop + lineLength;
+
+        hook.style.left = hookX + 'px';
+        hook.style.top = hookY + 'px';
+
+        if (!running) return;
+
+        const hookRect = hook.getBoundingClientRect();
+
+        for (const fish of fishes) {
+          const fishRect = fish.el.getBoundingClientRect();
+
+          if (
+            hookRect.left < fishRect.right &&
+            hookRect.right > fishRect.left &&
+            hookRect.top < fishRect.bottom &&
+            hookRect.bottom > fishRect.top
+          ) {
+            score += 1;
+            scoreEl.textContent = score;
+            showMessage('Caught! 🎣');
+            randomizeFish(fish);
+            lineActive = false;
+            break;
+          }
+        }
+      }
+    }
+
+    function loop() {
+      updateBoat();
+      updateFishes();
+      updateLine();
+      requestAnimationFrame(loop);
+    }
+
+    for (let i = 0; i < FISH_COUNT; i++) {
+      createFish();
+    }
+    loop();
+  </script>
+</body>
+</html>
+
